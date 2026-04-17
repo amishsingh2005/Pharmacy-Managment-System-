@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Sales History – PharmaCare</title>
+<link rel="stylesheet" href="css/style.css"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+</head>
+<body>
+<div class="app-layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-icon"><i class="fas fa-pills"></i></div>
+      <div class="sidebar-logo-text">PharmaCare<small>Clinical Management</small></div>
+    </div>
+    
+    <div class="nav-section">Overview</div>
+    <a href="dashboard.html" class="nav-link"><i class="fas fa-grid-2"></i> Dashboard</a>
+    <a href="inventory.html" class="nav-link"><i class="fas fa-boxes-stacked"></i> Inventory</a>
+    
+    <div class="nav-section">Operations</div>
+    <a href="purchase.html" class="nav-link"><i class="fas fa-cart-shopping"></i> Purchase</a>
+    <a href="sales.html" class="nav-link"><i class="fas fa-cash-register"></i> Sales Terminal</a>
+    <a href="history.html" class="nav-link active"><i class="fas fa-clock-rotate-left"></i> History</a>
+    
+    <div class="nav-section">Monitoring</div>
+    <a href="expiry.html" class="nav-link"><i class="fas fa-calendar-exclamation"></i> Expiry Alerts</a>
+    <a href="messages.html" class="nav-link"><i class="fas fa-comment-medical"></i> Messages</a>
+    
+    <div class="sidebar-footer">
+      <div class="user-info">
+        <div class="user-avatar" id="sidebar-avatar">A</div>
+        <div>
+          <div class="user-name" id="sidebar-username">Admin</div>
+          <div class="user-role" id="sidebar-role">Lead Pharmacist</div>
+        </div>
+        <button onclick="logout()" title="Logout" style="margin-left:auto;background:none;border:none;color:var(--primary);cursor:pointer;font-size:1.1rem"><i class="fas fa-arrow-right-from-bracket"></i></button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <div class="topbar">
+      <div>
+        <div class="page-title">Transaction History</div>
+        <div class="page-subtitle">Historical audit of all clinical dispenses</div>
+      </div>
+      <div class="topbar-actions">
+        <button class="theme-toggle-btn" onclick="toggleTheme()" title="Toggle Theme">
+          <i class="fas"></i>
+        </button>
+        <div style="display:flex;gap:16px;align-items:center">
+          <input type="date" id="date-filter" class="form-control" style="width:180px" onchange="filterHistory()" />
+          <button class="btn btn-secondary btn-sm" onclick="loadHistory()"><i class="fas fa-arrows-rotate"></i></button>
+        </div>
+      </div>
+    </div>
+    <div class="content-area">
+      <div class="grid-3 mb-3">
+        <div class="stat-card"><div class="stat-icon green"><i class="fas fa-receipt"></i></div><div><div class="stat-value" id="h-count">--</div><div class="stat-label">Transactions</div></div></div>
+        <div class="stat-card"><div class="stat-icon blue"><i class="fas fa-rupee-sign"></i></div><div><div class="stat-value" id="h-total">₹--</div><div class="stat-label">Total Revenue</div></div></div>
+        <div class="stat-card"><div class="stat-icon orange"><i class="fas fa-pills"></i></div><div><div class="stat-value" id="h-qty">--</div><div class="stat-label">Units Sold</div></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title"><i class="fas fa-history" style="color:#74b9ff;margin-right:8px"></i>Transaction Log</span>
+          <div class="search-input-wrap" style="width:250px">
+            <i class="fas fa-search"></i>
+            <input type="text" class="form-control" id="history-search" placeholder="Search drug/user…" oninput="filterHistory()" />
+          </div>
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr><th>#</th><th>Date</th><th>Time</th><th>Drug</th><th>Type</th><th>Dose</th><th>Qty</th><th>Price</th><th>Amount</th><th>Sold By</th></tr>
+            </thead>
+            <tbody id="history-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/app.js"></script>
+<script>
+requireAuth(); initSidebar();
+let allHistory = [];
+
+async function loadHistory() {
+  showLoading('history-tbody');
+  const data = await apiFetch('/sales/history');
+  allHistory = data?.data || [];
+  filterHistory();
+}
+
+function filterHistory() {
+  const q    = document.getElementById('history-search').value.toLowerCase();
+  const date = document.getElementById('date-filter').value;
+  const filtered = allHistory.filter(h =>
+    (!q    || h.name.toLowerCase().includes(q) || (h.user_name || '').toLowerCase().includes(q)) &&
+    (!date || h.date === date)
+  );
+  renderHistory(filtered);
+}
+
+function renderHistory(rows) {
+  const tbody = document.getElementById('history-tbody');
+  let total = 0, qty = 0;
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="10" class="no-data" style="text-align:center;padding:30px">No records found</td></tr>';
+    document.getElementById('h-count').textContent = '0';
+    document.getElementById('h-total').textContent  = '₹0.00';
+    document.getElementById('h-qty').textContent    = '0';
+    return;
+  }
+  tbody.innerHTML = rows.map((h, i) => {
+    total += Number(h.amount); qty += Number(h.quantity);
+    return `<tr>
+      <td style="color:var(--on-surface-variant);font-size:0.8rem">${i+1}</td>
+      <td style="font-size:0.85rem">${h.date}</td>
+      <td style="font-size:0.85rem">${h.time}</td>
+      <td><strong>${h.name}</strong><br><code style="color:var(--primary);font-size:.75rem">${h.barcode}</code></td>
+      <td><span class="dose-chip">${h.type || '-'}</span></td>
+      <td>${h.dose || '-'}</td>
+      <td style="font-weight:600">${h.quantity}</td>
+      <td style="font-size:0.85rem">${formatCurrency(h.price)}</td>
+      <td><strong style="color:var(--primary);font-weight:700">${formatCurrency(h.amount)}</strong></td>
+      <td><span class="badge badge-info">${h.user_name}</span></td>
+    </tr>`;
+  }).join('');
+  document.getElementById('h-count').textContent = rows.length;
+  document.getElementById('h-total').textContent  = formatCurrency(total);
+  document.getElementById('h-qty').textContent    = qty;
+}
+
+loadHistory();
+</script>
+</body>
+</html>

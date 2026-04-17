@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Messages – PharmaCare</title>
+<link rel="stylesheet" href="css/style.css"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+</head>
+<body>
+<div class="app-layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-icon"><i class="fas fa-pills"></i></div>
+      <div class="sidebar-logo-text">PharmaCare<small>Clinical Management</small></div>
+    </div>
+    
+    <div class="nav-section">Overview</div>
+    <a href="dashboard.html" class="nav-link"><i class="fas fa-grid-2"></i> Dashboard</a>
+    <a href="inventory.html" class="nav-link"><i class="fas fa-boxes-stacked"></i> Inventory</a>
+    
+    <div class="nav-section">Operations</div>
+    <a href="purchase.html" class="nav-link"><i class="fas fa-cart-shopping"></i> Purchase</a>
+    <a href="sales.html" class="nav-link"><i class="fas fa-cash-register"></i> Sales Terminal</a>
+    <a href="history.html" class="nav-link"><i class="fas fa-clock-rotate-left"></i> History</a>
+    
+    <div class="nav-section">Monitoring</div>
+    <a href="expiry.html" class="nav-link"><i class="fas fa-calendar-exclamation"></i> Expiry Alerts</a>
+    <a href="messages.html" class="nav-link active"><i class="fas fa-comment-medical"></i> Messages</a>
+    
+    <div class="sidebar-footer">
+      <div class="user-info">
+        <div class="user-avatar" id="sidebar-avatar">A</div>
+        <div>
+          <div class="user-name" id="sidebar-username">Admin</div>
+          <div class="user-role" id="sidebar-role">Lead Pharmacist</div>
+        </div>
+        <button onclick="logout()" title="Logout" style="margin-left:auto;background:none;border:none;color:var(--primary);cursor:pointer;font-size:1.1rem"><i class="fas fa-arrow-right-from-bracket"></i></button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <div class="topbar">
+      <div>
+        <div class="page-title">Clinical Inbox</div>
+        <div class="page-subtitle">Internal communication and system notifications</div>
+      </div>
+      <div class="topbar-actions">
+        <button class="theme-toggle-btn" onclick="toggleTheme()" title="Toggle Theme">
+          <i class="fas"></i>
+        </button>
+        <button class="btn btn-primary btn-sm" onclick="openModal('compose-modal')"><i class="fas fa-pen"></i> Compose</button>
+      </div>
+    </div>
+
+    <div class="content-area">
+      <div class="grid-2">
+        <!-- Inbox -->
+        <div class="card">
+          <div class="card-header"><span class="card-title"><i class="fas fa-inbox" style="color:#74b9ff;margin-right:8px"></i>Inbox</span>
+            <button class="btn btn-sm" style="background:rgba(255,255,255,0.07)" onclick="loadMessages();loadExpiryAlerts()"><i class="fas fa-sync-alt"></i></button>
+          </div>
+
+          <!-- Expiry Alerts sub-section -->
+          <div style="padding:10px 16px 0">
+            <div style="font-size:.75rem;font-weight:700;letter-spacing:.08em;color:#e17055;margin-bottom:6px">
+              <i class="fas fa-exclamation-triangle" style="margin-right:5px"></i>EXPIRY ALERTS
+            </div>
+            <div id="expiry-inbox-list"><div class="loading"><i class="fas fa-spinner"></i>Loading…</div></div>
+          </div>
+
+          <div style="border-top:1px solid rgba(255,255,255,0.06);margin:12px 0"></div>
+
+          <!-- Regular inbox messages -->
+          <div id="inbox-list" class="message-list">
+            <div class="loading"><i class="fas fa-spinner"></i>Loading…</div>
+          </div>
+        </div>
+
+        <!-- Sent -->
+        <div class="card">
+          <div class="card-header"><span class="card-title"><i class="fas fa-paper-plane" style="color:#55efc4;margin-right:8px"></i>Sent</span></div>
+          <div id="sent-list" class="message-list">
+            <div class="loading"><i class="fas fa-spinner"></i>Loading…</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Compose Modal -->
+<div class="modal-overlay" id="compose-modal">
+  <div class="modal">
+    <h2 class="modal-title"><i class="fas fa-pen" style="color:#00b894;margin-right:8px"></i>Compose Message</h2>
+    <form id="compose-form">
+      <div class="form-group">
+        <label class="form-label">To</label>
+        <select id="msg-to" class="form-select">
+          <option value="">Select recipient…</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Message</label>
+        <textarea id="msg-text" class="form-control" rows="5" placeholder="Type your message here…" style="resize:vertical"></textarea>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" onclick="closeModal('compose-modal')" style="background:rgba(255,255,255,0.07)">Cancel</button>
+        <button type="submit" class="btn btn-primary"><i class="fas fa-paper-plane"></i> Send</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="js/app.js"></script>
+<script>
+requireAuth(); initSidebar();
+const currentUser = getUser();
+
+async function loadMessages() {
+  if (!currentUser) return;
+  const data = await apiFetch(`/messages?user_id=${currentUser.id}`);
+  const msgs = data?.data || [];
+
+  const inbox = msgs.filter(m => m.message_to   == currentUser.id);
+  const sent  = msgs.filter(m => m.message_from == currentUser.id);
+
+  const inboxEl = document.getElementById('inbox-list');
+  const sentEl  = document.getElementById('sent-list');
+
+  inboxEl.innerHTML = inbox.length ? inbox.map(m => `
+    <div class="message-item">
+      <div class="message-meta">
+        <strong style="color:#74b9ff"><i class="fas fa-user" style="margin-right:4px"></i>${m.from_name}</strong>
+        &nbsp;·&nbsp; ${m.date} ${m.time}
+      </div>
+      <div class="message-text">${m.message_text}</div>
+    </div>`).join('') : '<div class="no-data"><i class="fas fa-inbox"></i><p>No messages yet</p></div>';
+
+  sentEl.innerHTML = sent.length ? sent.map(m => `
+    <div class="message-item">
+      <div class="message-meta">
+        <strong style="color:#55efc4"><i class="fas fa-paper-plane" style="margin-right:4px"></i>To: ${m.to_name}</strong>
+        &nbsp;·&nbsp; ${m.date} ${m.time}
+      </div>
+      <div class="message-text">${m.message_text}</div>
+    </div>`).join('') : '<div class="no-data"><i class="fas fa-paper-plane"></i><p>No sent messages</p></div>';
+}
+
+async function loadUserList() {
+  const data = await apiFetch('/messages/users');
+  const users = (data?.data || []).filter(u => u.id != currentUser?.id);
+  const sel = document.getElementById('msg-to');
+  sel.innerHTML = '<option value="">Select recipient…</option>' +
+    users.map(u => `<option value="${u.id}">${u.name} (${u.role})</option>`).join('');
+}
+
+document.getElementById('compose-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const toId = document.getElementById('msg-to').value;
+  const text = document.getElementById('msg-text').value.trim();
+  if (!toId) { showToast('Select a recipient', 'error'); return; }
+  if (!text)  { showToast('Message cannot be empty', 'error'); return; }
+
+  const data = await apiFetch('/messages/sendMessage', {
+    method: 'POST',
+    body: JSON.stringify({ from_user_id: currentUser.id, to_user_id: toId, message_text: text })
+  });
+
+  if (data?.success) {
+    showToast('Message sent!');
+    closeModal('compose-modal');
+    document.getElementById('compose-form').reset();
+    loadMessages();
+  } else {
+    showToast(data?.message || 'Failed to send', 'error');
+  }
+});
+
+loadMessages();
+loadUserList();
+loadExpiryAlerts();
+
+async function loadExpiryAlerts() {
+  const data = await apiFetch('/expiry');
+  const alerts = data?.data || [];
+  const el = document.getElementById('expiry-inbox-list');
+  if (!alerts.length) {
+    el.innerHTML = '<div style="padding:8px 0 4px;color:#55efc4;font-size:.83rem"><i class="fas fa-check-circle" style="margin-right:5px"></i>No expiry alerts</div>';
+    return;
+  }
+  el.innerHTML = alerts.map(a => {
+    const d = a.days_remaining;
+    const urgency = d <= 30 ? { bg:'rgba(214,48,49,0.15)', color:'#ff7675', label:'Critical' }
+                 : d <= 60 ? { bg:'rgba(225,112,85,0.15)', color:'#fab1a0', label:'Warning' }
+                 :           { bg:'rgba(116,185,255,0.12)', color:'#74b9ff', label:'Info' };
+    return `<div style="display:flex;align-items:center;justify-content:space-between;background:${urgency.bg};border-radius:8px;padding:9px 12px;margin-bottom:6px">
+      <div>
+        <span style="color:${urgency.color};font-weight:700;font-size:.85rem">${a.product_name}</span>
+        <span style="color:#8b9cbf;font-size:.75rem;margin-left:8px">${a.product_code}</span><br>
+        <span style="font-size:.75rem;color:${urgency.color}">${d} days left</span>
+        <span style="font-size:.73rem;color:#636e72;margin-left:8px">Qty: ${a.quantity_remaining}</span>
+      </div>
+      <button onclick="dismissAlert(${a.expiry_id})" title="Dismiss" style="background:rgba(255,255,255,0.07);border:none;color:#b2bec3;border-radius:6px;padding:4px 9px;cursor:pointer;font-size:.8rem;flex-shrink:0;margin-left:10px" onmouseover="this.style.background='rgba(214,48,49,0.3)'" onmouseout="this.style.background='rgba(255,255,255,0.07)'"><i class="fas fa-times"></i></button>
+    </div>`;
+  }).join('');
+}
+
+async function dismissAlert(id) {
+  const data = await apiFetch(`/expiry/${id}`, { method: 'DELETE' });
+  if (data?.success) { showToast('Expiry alert dismissed.', 'success'); loadExpiryAlerts(); }
+  else showToast(data?.message || 'Failed to dismiss.', 'error');
+}
+</script>
+</body>
+</html>

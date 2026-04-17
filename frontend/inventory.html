@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" /><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Drug Inventory – PharmaCare</title>
+<link rel="stylesheet" href="css/style.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+</head>
+<body>
+<div class="app-layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-icon"><i class="fas fa-pills"></i></div>
+      <div class="sidebar-logo-text">PharmaCare<small>Clinical Management</small></div>
+    </div>
+    
+    <div class="nav-section">Overview</div>
+    <a href="dashboard.html" class="nav-link"><i class="fas fa-grid-2"></i> Dashboard</a>
+    <a href="inventory.html" class="nav-link active"><i class="fas fa-boxes-stacked"></i> Inventory</a>
+    
+    <div class="nav-section">Operations</div>
+    <a href="purchase.html" class="nav-link"><i class="fas fa-cart-shopping"></i> Purchase</a>
+    <a href="sales.html" class="nav-link"><i class="fas fa-cash-register"></i> Sales Terminal</a>
+    <a href="history.html" class="nav-link"><i class="fas fa-clock-rotate-left"></i> History</a>
+    
+    <div class="nav-section">Monitoring</div>
+    <a href="expiry.html" class="nav-link"><i class="fas fa-calendar-exclamation"></i> Expiry Alerts</a>
+    <a href="messages.html" class="nav-link"><i class="fas fa-comment-medical"></i> Messages</a>
+    
+    <div class="sidebar-footer">
+      <div class="user-info">
+        <div class="user-avatar" id="sidebar-avatar">A</div>
+        <div>
+          <div class="user-name" id="sidebar-username">Admin</div>
+          <div class="user-role" id="sidebar-role">Lead Pharmacist</div>
+        </div>
+        <button onclick="logout()" title="Logout" style="margin-left:auto;background:none;border:none;color:var(--primary);cursor:pointer;font-size:1.1rem"><i class="fas fa-arrow-right-from-bracket"></i></button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <div class="topbar">
+      <div>
+        <div class="page-title">Digital Dispensary</div>
+        <div class="page-subtitle">Centralized medication asset management</div>
+      </div>
+      <div class="topbar-actions">
+        <button class="theme-toggle-btn" onclick="toggleTheme()" title="Toggle Theme">
+          <i class="fas"></i>
+        </button>
+        <button class="btn btn-primary btn-sm" onclick="openModal('drug-modal')"><i class="fas fa-plus-circle"></i> New Entry</button>
+      </div>
+    </div>
+
+    <div class="content-area">
+      <!-- Search -->
+      <div class="search-bar" style="background:var(--surface-lowest);padding:20px;border-radius:var(--radius-lg);margin-bottom:32px;border:1px solid var(--outline-variant)">
+        <div style="flex:1;position:relative">
+          <i class="fas fa-search" style="position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--outline)"></i>
+          <input type="text" class="form-control" id="search-inp" placeholder="Search SKU, Name, or Batch..." oninput="filterDrugs(this.value)" style="padding-left:44px" />
+        </div>
+        <select class="form-select" id="type-filter" style="width:180px" onchange="filterDrugs(document.getElementById('search-inp').value)">
+          <option value="">Classification</option>
+        </select>
+        <button class="btn btn-secondary btn-sm" onclick="loadDrugs()"><i class="fas fa-arrows-rotate"></i> Sync</button>
+      </div>
+
+      <div class="card">
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Barcode</th><th>Drug Name</th><th>Type</th><th>Dose</th>
+                <th>Company</th><th>Qty</th><th>Cost</th><th>Sell Price</th>
+                <th>Expiry</th><th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="drug-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Drug Modal -->
+<div class="modal-overlay" id="add-modal">
+  <div class="modal">
+    <h2 class="modal-title">💊 Add New Drug</h2>
+    <form id="add-form">
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">Barcode</label><input id="a-barcode" class="form-control" placeholder="Unique barcode" required /></div>
+        <div class="form-group"><label class="form-label">Drug Name</label><input id="a-name" class="form-control" placeholder="Drug name" required /></div>
+        <div class="form-group"><label class="form-label">Type</label><input id="a-type" class="form-control" placeholder="Tablet/Syrup/Capsule…" required /></div>
+        <div class="form-group"><label class="form-label">Dose</label><input id="a-dose" class="form-control" placeholder="e.g. 500mg" /></div>
+        <div class="form-group"><label class="form-label">Company Name</label>
+          <select id="a-company" class="form-select"></select>
+        </div>
+        <div class="form-group"><label class="form-label">Shelf Location</label><input id="a-place" class="form-control" placeholder="Shelf/Rack" /></div>
+        <div class="form-group"><label class="form-label">Production Date</label><input id="a-prod" type="date" class="form-control" required /></div>
+        <div class="form-group"><label class="form-label">Expiration Date</label><input id="a-exp" type="date" class="form-control" required /></div>
+        <div class="form-group"><label class="form-label">Quantity</label><input id="a-qty" type="number" class="form-control" placeholder="0" min="0" /></div>
+        <div class="form-group"><label class="form-label">Cost Price (₹)</label><input id="a-cost" type="number" class="form-control" placeholder="0.00" step="0.01" /></div>
+        <div class="form-group"><label class="form-label">Selling Price (₹)</label><input id="a-sell" type="number" class="form-control" placeholder="0.00" step="0.01" /></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" onclick="closeModal('add-modal')" style="background:rgba(255,255,255,0.07)">Cancel</button>
+        <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Save Drug</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit Drug Modal -->
+<div class="modal-overlay" id="edit-modal">
+  <div class="modal">
+    <h2 class="modal-title">✏️ Edit Drug</h2>
+    <form id="edit-form">
+      <input type="hidden" id="e-barcode" />
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">Drug Name</label><input id="e-name" class="form-control" required /></div>
+        <div class="form-group"><label class="form-label">Type</label><input id="e-type" class="form-control" /></div>
+        <div class="form-group"><label class="form-label">Dose</label><input id="e-dose" class="form-control" /></div>
+        <div class="form-group"><label class="form-label">Company</label><select id="e-company" class="form-select"></select></div>
+        <div class="form-group"><label class="form-label">Production Date</label><input id="e-prod" type="date" class="form-control" /></div>
+        <div class="form-group"><label class="form-label">Expiry Date</label><input id="e-exp" type="date" class="form-control" /></div>
+        <div class="form-group"><label class="form-label">Quantity</label><input id="e-qty" type="number" class="form-control" /></div>
+        <div class="form-group"><label class="form-label">Cost Price (₹)</label><input id="e-cost" type="number" class="form-control" step="0.01" /></div>
+        <div class="form-group"><label class="form-label">Selling Price (₹)</label><input id="e-sell" type="number" class="form-control" step="0.01" /></div>
+        <div class="form-group"><label class="form-label">Place</label><input id="e-place" class="form-control" /></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" onclick="closeModal('edit-modal')" style="background:rgba(255,255,255,0.07)">Cancel</button>
+        <button type="submit" class="btn btn-primary">Update Drug</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="js/app.js"></script>
+<script>
+requireAuth(); initSidebar();
+let allDrugs = [];
+
+async function loadDrugs() {
+  showLoading('drug-tbody');
+  const data = await apiFetch('/drugs');
+  allDrugs = data?.data || [];
+  renderDrugs(allDrugs);
+  // Populate type filter
+  const types = [...new Set(allDrugs.map(d => d.type).filter(Boolean))];
+  const tf = document.getElementById('type-filter');
+  tf.innerHTML = '<option value="">All Types</option>' + types.map(t => `<option>${t}</option>`).join('');
+}
+
+function filterDrugs(q) {
+  const type = document.getElementById('type-filter').value;
+  const filtered = allDrugs.filter(d =>
+    (!q || d.name.toLowerCase().includes(q.toLowerCase()) || d.barcode.toLowerCase().includes(q.toLowerCase())) &&
+    (!type || d.type === type)
+  );
+  renderDrugs(filtered);
+}
+
+function renderDrugs(drugs) {
+  const tbody = document.getElementById('drug-tbody');
+  if (!drugs.length) { tbody.innerHTML = '<tr><td colspan="10" class="no-data"><i class="fas fa-pills"></i>Analyzing repository... No drugs found</td></tr>'; return; }
+  tbody.innerHTML = drugs.map(d => {
+    const expDays = daysUntil(d.expiration_date);
+    const expBadge = expDays <= 0 ? '<span class="badge badge-danger">EXPIRED</span>' : expDays <= 30 ? `<span class="badge badge-danger">CRITICAL: ${expDays}d</span>` : expDays <= 90 ? `<span class="badge badge-warning">NEAR: ${expDays}d</span>` : `<span class="badge badge-success">OK: ${expDays}d</span>`;
+    const qtyBadge = d.quantity === 0 ? '<span class="badge badge-danger">EMPTY</span>' : d.quantity <= 10 ? `<span class="badge badge-warning">LOW: ${d.quantity}</span>` : `<span class="badge badge-success">${d.quantity} UNITS</span>`;
+    return `<tr>
+      <td><code style="color:var(--primary);font-weight:700">${d.barcode}</code></td>
+      <td><strong>${d.name}</strong></td>
+      <td><span class="dose-chip">${d.type || 'N/A'}</span></td>
+      <td>${d.dose || '-'}</td>
+      <td style="font-size:0.8rem;color:var(--on-surface-variant)">${d.company_name}</td>
+      <td>${qtyBadge}</td>
+      <td style="font-weight:600">${formatCurrency(d.cost_price)}</td>
+      <td style="color:var(--primary);font-weight:700">${formatCurrency(d.selling_price)}</td>
+      <td>${expBadge}</td>
+      <td>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-secondary btn-sm" onclick='editDrug(${JSON.stringify(d)})' title="Modify Record"><i class="fas fa-pen-nib"></i></button>
+          <button class="btn btn-danger btn-sm" onclick="deleteDrug('${d.barcode}','${d.name}')" title="Archive Record"><i class="fas fa-trash-can"></i></button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+async function loadCompanies(targetId) {
+  const data = await apiFetch('/drugs'); // use companies from drugs or direct fetch
+  const res = await fetch('http://localhost:5000/api/drugs');
+  // Fetch companies via a simple query – we'll just list known ones
+  const companies = ['Sun Pharma','Cipla Ltd','Dr Reddys Lab','Lupin Limited','Ranbaxy India'];
+  document.getElementById(targetId).innerHTML = companies.map(c => `<option>${c}</option>`).join('');
+}
+
+document.getElementById('add-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const data = await apiFetch('/drugs/addDrug', {
+    method: 'POST',
+    body: JSON.stringify({
+      barcode: document.getElementById('a-barcode').value,
+      name:    document.getElementById('a-name').value,
+      type:    document.getElementById('a-type').value,
+      dose:    document.getElementById('a-dose').value,
+      company_name: document.getElementById('a-company').value,
+      production_date: document.getElementById('a-prod').value,
+      expiration_date: document.getElementById('a-exp').value,
+      quantity:      document.getElementById('a-qty').value,
+      cost_price:    document.getElementById('a-cost').value,
+      selling_price: document.getElementById('a-sell').value,
+      place:         document.getElementById('a-place').value
+    })
+  });
+  if (data?.success) { closeModal('add-modal'); showToast('Drug added!'); loadDrugs(); document.getElementById('add-form').reset(); }
+  else showToast(data?.message || 'Error', 'error');
+});
+
+function editDrug(d) {
+  document.getElementById('e-barcode').value = d.barcode;
+  document.getElementById('e-name').value  = d.name;
+  document.getElementById('e-type').value  = d.type;
+  document.getElementById('e-dose').value  = d.dose;
+  document.getElementById('e-prod').value  = d.production_date;
+  document.getElementById('e-exp').value   = d.expiration_date;
+  document.getElementById('e-qty').value   = d.quantity;
+  document.getElementById('e-cost').value  = d.cost_price;
+  document.getElementById('e-sell').value  = d.selling_price;
+  document.getElementById('e-place').value = d.place;
+  loadCompanies('e-company').then(() => { document.getElementById('e-company').value = d.company_name; });
+  openModal('edit-modal');
+}
+
+document.getElementById('edit-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const data = await apiFetch('/drugs/updateDrug', {
+    method: 'PUT',
+    body: JSON.stringify({
+      barcode: document.getElementById('e-barcode').value,
+      name:    document.getElementById('e-name').value,
+      type:    document.getElementById('e-type').value,
+      dose:    document.getElementById('e-dose').value,
+      company_name:    document.getElementById('e-company').value,
+      production_date: document.getElementById('e-prod').value,
+      expiration_date: document.getElementById('e-exp').value,
+      quantity:        document.getElementById('e-qty').value,
+      cost_price:      document.getElementById('e-cost').value,
+      selling_price:   document.getElementById('e-sell').value,
+      place:           document.getElementById('e-place').value
+    })
+  });
+  if (data?.success) { closeModal('edit-modal'); showToast('Drug updated!'); loadDrugs(); }
+  else showToast(data?.message || 'Error', 'error');
+});
+
+async function deleteDrug(barcode, name) {
+  if (!confirm(`Delete "${name}"? This cannot be undone.`)) return;
+  const data = await apiFetch(`/drugs/deleteDrug/${barcode}`, { method: 'DELETE' });
+  if (data?.success) { showToast('Drug deleted.'); loadDrugs(); }
+  else showToast(data?.message || 'Error', 'error');
+}
+
+loadDrugs();
+loadCompanies('a-company');
+</script>
+</body>
+</html>

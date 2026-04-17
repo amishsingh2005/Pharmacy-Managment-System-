@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Sell Medicine – PharmaCare</title>
+<link rel="stylesheet" href="css/style.css"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+</head>
+<body>
+<div class="app-layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-icon"><i class="fas fa-pills"></i></div>
+      <div class="sidebar-logo-text">PharmaCare<small>Clinical Management</small></div>
+    </div>
+    
+    <div class="nav-section">Overview</div>
+    <a href="dashboard.html" class="nav-link"><i class="fas fa-grid-2"></i> Dashboard</a>
+    <a href="inventory.html" class="nav-link"><i class="fas fa-boxes-stacked"></i> Inventory</a>
+    
+    <div class="nav-section">Operations</div>
+    <a href="purchase.html" class="nav-link"><i class="fas fa-cart-shopping"></i> Purchase</a>
+    <a href="sales.html" class="nav-link active"><i class="fas fa-cash-register"></i> Sales Terminal</a>
+    <a href="history.html" class="nav-link"><i class="fas fa-clock-rotate-left"></i> History</a>
+    
+    <div class="nav-section">Monitoring</div>
+    <a href="expiry.html" class="nav-link"><i class="fas fa-calendar-exclamation"></i> Expiry Alerts</a>
+    <a href="messages.html" class="nav-link"><i class="fas fa-comment-medical"></i> Messages</a>
+    
+    <div class="sidebar-footer">
+      <div class="user-info">
+        <div class="user-avatar" id="sidebar-avatar">A</div>
+        <div>
+          <div class="user-name" id="sidebar-username">Admin</div>
+          <div class="user-role" id="sidebar-role">Lead Pharmacist</div>
+        </div>
+        <button onclick="logout()" title="Logout" style="margin-left:auto;background:none;border:none;color:var(--primary);cursor:pointer;font-size:1.1rem"><i class="fas fa-arrow-right-from-bracket"></i></button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <div class="topbar">
+      <div>
+        <div class="page-title">Sales Terminal</div>
+        <div class="page-subtitle">Precision dispensing and transaction control</div>
+      </div>
+      <div class="topbar-actions">
+        <button class="theme-toggle-btn" onclick="toggleTheme()" title="Toggle Theme">
+          <i class="fas"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="content-area">
+      <div class="grid-2">
+        <!-- Sell Form -->
+        <div class="card">
+          <div class="card-header"><span class="card-title">Dispensing Interface</span></div>
+          <form id="sell-form">
+            <div class="form-group">
+              <label class="form-label">SKU / Medication Name</label>
+              <div style="position:relative">
+                <i class="fas fa-magnifying-glass" style="position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--outline)"></i>
+                <input type="text" id="drug-search" class="form-control" placeholder="Search SKU or Name..." autocomplete="off" style="padding-left:44px" />
+              </div>
+              <div id="drug-suggestions" style="position:relative;z-index:100;margin-top:4px"></div>
+            </div>
+
+            <div id="drug-info" style="display:none;background:var(--surface-low);border:1px solid var(--outline-variant);border-radius:var(--radius-md);padding:24px;margin-bottom:32px">
+              <div class="grid-2" style="font-size:0.9rem">
+                <div><span class="form-label" style="display:inline;font-size:0.7rem">Unit:</span> <strong id="di-name">-</strong></div>
+                <div><span class="form-label" style="display:inline;font-size:0.7rem">SKU:</span> <code id="di-barcode">-</code></div>
+                <div><span class="form-label" style="display:inline;font-size:0.7rem">Classification:</span> <span id="di-type">-</span></div>
+                <div><span class="form-label" style="display:inline;font-size:0.7rem">Available:</span> <strong id="di-qty" style="color:var(--primary)">-</strong></div>
+                <div><span class="form-label" style="display:inline;font-size:0.7rem">Unit Price:</span> <strong id="di-price" style="color:var(--primary)">-</strong></div>
+              </div>
+            </div>
+
+            <input type="hidden" id="selected-barcode" />
+            <input type="hidden" id="selected-price" />
+
+            <div class="form-group">
+              <label class="form-label">Dispense Quantity</label>
+              <input type="number" id="sell-qty" class="form-control" min="1" placeholder="1" oninput="updateTotal()" />
+            </div>
+
+            <div class="form-group" style="background:var(--primary);border-radius:var(--radius-md);padding:20px;color:var(--on-primary);margin-top:32px">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <span style="font-weight:700;font-size:0.8rem;text-transform:uppercase;letter-spacing:0.05em;opacity:0.8">Transactional Total</span>
+                <span id="total-amount" style="font-size:2rem;font-weight:800;font-family:var(--font-display)">₹0.00</span>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-full mt-2" style="padding:18px"><i class="fas fa-check-double"></i> Finalize Transaction</button>
+          </form>
+        </div>
+
+        <!-- Today's Sales -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Chronological Log</span>
+            <span id="today-total" class="badge badge-success">₹0.00</span>
+          </div>
+          <div class="table-wrapper">
+            <table>
+              <thead><tr><th>Unit</th><th>Qty</th><th>Price</th><th>Value</th><th></th></tr></thead>
+              <tbody id="today-sales-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Invoice Modal -->
+<div class="modal-overlay" id="invoice-modal">
+  <div class="modal">
+    <h2 class="modal-title">🧾 Sale Invoice</h2>
+    <div class="invoice-box" id="invoice-content"></div>
+    <div class="modal-footer">
+      <button onclick="closeModal('invoice-modal')" class="btn" style="background:rgba(255,255,255,0.07)">Close</button>
+      <button onclick="printInvoice(document.getElementById('invoice-content').innerHTML)" class="btn btn-primary"><i class="fas fa-print"></i> Print</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/app.js"></script>
+<script>
+requireAuth(); initSidebar();
+let selectedDrug = null;
+
+async function searchDrugs(q) {
+  if (q.length < 2) { document.getElementById('drug-suggestions').innerHTML=''; return; }
+  const data = await apiFetch(`/drugs/search?q=${encodeURIComponent(q)}`);
+  const drugs = data?.data || [];
+  const box = document.getElementById('drug-suggestions');
+  if (!drugs.length) { box.innerHTML = '<div style="padding:10px;color:#8b9cbf;font-size:.85rem">No drugs found</div>'; return; }
+  box.innerHTML = `<div style="background:#161d2e;border:1px solid rgba(255,255,255,0.1);border-radius:10px;margin-top:4px;overflow:hidden">` +
+    drugs.map(d => `<div onclick='selectDrug(${JSON.stringify(d)})' style="padding:10px 14px;cursor:pointer;font-size:.88rem;border-bottom:1px solid rgba(255,255,255,0.05);transition:background .15s" onmouseover="this.style.background='rgba(0,184,148,0.1)'" onmouseout="this.style.background=''">
+      <strong>${d.name}</strong> <span style="color:#8b9cbf;margin-left:6px">${d.barcode}</span> · Qty: ${d.quantity} · ₹${d.selling_price}
+    </div>`).join('') + `</div>`;
+}
+
+function selectDrug(d) {
+  selectedDrug = d;
+  document.getElementById('drug-search').value    = d.name + ' (' + d.barcode + ')';
+  document.getElementById('selected-barcode').value = d.barcode;
+  document.getElementById('selected-price').value   = d.selling_price;
+  document.getElementById('drug-suggestions').innerHTML = '';
+  document.getElementById('drug-info').style.display = 'block';
+  document.getElementById('di-name').textContent    = d.name;
+  document.getElementById('di-barcode').textContent = d.barcode;
+  document.getElementById('di-type').textContent    = d.type || '-';
+  document.getElementById('di-dose').textContent    = d.dose || '-';
+  document.getElementById('di-qty').textContent     = d.quantity;
+  document.getElementById('di-price').textContent   = formatCurrency(d.selling_price);
+  updateTotal();
+}
+
+function updateTotal() {
+  const qty = parseInt(document.getElementById('sell-qty').value) || 0;
+  const price = parseFloat(document.getElementById('selected-price').value) || 0;
+  document.getElementById('total-amount').textContent = formatCurrency(qty * price);
+}
+
+document.getElementById('drug-search').addEventListener('input', debounce(e => searchDrugs(e.target.value), 300));
+
+document.getElementById('sell-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const barcode  = document.getElementById('selected-barcode').value;
+  const qty      = parseInt(document.getElementById('sell-qty').value);
+  const user     = getUser();
+  if (!barcode)  { showToast('Please select a drug', 'error'); return; }
+  if (!qty || qty < 1) { showToast('Enter a valid quantity', 'error'); return; }
+
+  const data = await apiFetch('/sales', {
+    method: 'POST',
+    body: JSON.stringify({ barcode, quantity: qty, user_id: user?.id })
+  });
+
+  if (data?.success) {
+    showToast('Sale recorded!');
+    const total = qty * parseFloat(document.getElementById('selected-price').value);
+    showInvoice(selectedDrug, qty, total);
+    document.getElementById('sell-form').reset();
+    document.getElementById('drug-info').style.display = 'none';
+    document.getElementById('total-amount').textContent = '₹0.00';
+    selectedDrug = null;
+    loadTodaySales();
+  } else {
+    showToast(data?.message || 'Sale failed', 'error');
+  }
+});
+
+function showInvoice(drug, qty, total) {
+  document.getElementById('invoice-content').innerHTML = `
+    <div style="text-align:center;margin-bottom:32px">
+      <div class="sidebar-logo-icon" style="margin:0 auto 16px;background:var(--primary)"><i class="fas fa-pills"></i></div>
+      <h3 style="font-family:var(--font-display);font-weight:800;letter-spacing:-0.01em;color:var(--primary)">PharmaCare Laboratory</h3>
+      <p style="color:var(--on-surface-variant);font-size:0.8rem;margin-top:4px;text-transform:uppercase;letter-spacing:0.1em;border-top:1px solid var(--outline-variant);padding-top:12px;display:inline-block">Clinical Audit Invoice</p>
+    </div>
+    <div style="background:var(--surface-low);border-radius:var(--radius-md);padding:24px;margin-bottom:32px">
+      <div class="invoice-row" style="display:flex;justify-content:space-between;margin-bottom:12px"><span style="color:var(--on-surface-variant);font-weight:600">Medication Unit</span><strong style="color:var(--on-surface)">${drug.name}</strong></div>
+      <div class="invoice-row" style="display:flex;justify-content:space-between;margin-bottom:12px"><span style="color:var(--on-surface-variant);font-weight:600">Tracking SKU</span><code style="color:var(--primary);font-weight:700">${drug.barcode}</code></div>
+      <div class="invoice-row" style="display:flex;justify-content:space-between;margin-bottom:12px"><span style="color:var(--on-surface-variant);font-weight:600">Classification</span><span>${drug.type} · ${drug.dose || 'N/A'}</span></div>
+      <div class="invoice-row" style="display:flex;justify-content:space-between;margin-top:24px;padding-top:24px;border-top:1px dashed var(--outline-variant)"><span style="color:var(--on-surface-variant);font-weight:600">Dispense Quantity</span><span>${qty} UNITS</span></div>
+      <div class="invoice-row" style="display:flex;justify-content:space-between;margin-top:12px"><span style="color:var(--on-surface-variant);font-weight:600">Unit Price</span><span>₹${drug.selling_price}</span></div>
+      <div class="invoice-row" style="display:flex;justify-content:space-between;margin-top:24px;padding-top:24px;border-top:1px solid var(--outline-variant)"><span style="font-family:var(--font-display);font-weight:800;color:var(--primary)">Transactional Total</span><span style="font-family:var(--font-display);font-weight:800;color:var(--primary);font-size:1.4rem">₹${total.toFixed(2)}</span></div>
+    </div>
+    <p style="text-align:center;color:var(--on-surface-variant);font-size:0.75rem;font-weight:500;font-style:italic">This is a digitally verified clinical transaction log.</p>`;
+  openModal('invoice-modal');
+}
+
+async function loadTodaySales() {
+  const data = await apiFetch('/sales');
+  const rows = data?.data || [];
+  const tbody = document.getElementById('today-sales-tbody');
+  let total = 0;
+  tbody.innerHTML = rows.length
+    ? rows.map(s => {
+        total += Number(s.amount);
+        return `<tr>
+          <td><strong>${s.name}</strong></td>
+          <td><span class="dose-chip">${s.quantity}</span></td>
+          <td style="font-size:0.85rem">${formatCurrency(s.price)}</td>
+          <td style="color:var(--primary);font-weight:700">${formatCurrency(s.amount)}</td>
+          <td><button class="btn btn-danger btn-sm" onclick="deleteSale(${s.sale_id})" title="Purge Record"><i class='fas fa-trash-can'></i></button></td>
+        </tr>`;
+      }).join('')
+    : '<tr><td colspan="5" class="no-data" style="padding:40px;text-align:center">No transactional data recorded for today.</td></tr>';
+  document.getElementById('today-total').textContent = formatCurrency(total);
+}
+
+async function deleteSale(id) {
+  if (!confirm('Delete this sale record? This cannot be undone.')) return;
+  const data = await apiFetch(`/sales/${id}`, { method: 'DELETE' });
+  if (data?.success) { showToast('Sale deleted.', 'success'); loadTodaySales(); }
+  else showToast(data?.message || 'Delete failed.', 'error');
+}
+
+loadTodaySales();
+</script>
+</body>
+</html>

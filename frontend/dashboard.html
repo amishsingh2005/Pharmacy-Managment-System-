@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Dashboard – PharmaCare</title>
+<link rel="stylesheet" href="css/style.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+</head>
+<body>
+<div class="app-layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-icon"><i class="fas fa-pills"></i></div>
+      <div class="sidebar-logo-text">PharmaCare<small>Clinical Management</small></div>
+    </div>
+    
+    <div class="nav-section">Overview</div>
+    <a href="dashboard.html" class="nav-link active"><i class="fas fa-grid-2"></i> Dashboard</a>
+    <a href="inventory.html" class="nav-link"><i class="fas fa-boxes-stacked"></i> Inventory</a>
+    
+    <div class="nav-section">Operations</div>
+    <a href="purchase.html" class="nav-link"><i class="fas fa-cart-shopping"></i> Purchase</a>
+    <a href="sales.html" class="nav-link"><i class="fas fa-cash-register"></i> Sales Terminal</a>
+    <a href="history.html" class="nav-link"><i class="fas fa-clock-rotate-left"></i> History</a>
+    
+    <div class="nav-section">Monitoring</div>
+    <a href="expiry.html" class="nav-link"><i class="fas fa-calendar-exclamation"></i> Expiry Alerts</a>
+    <a href="messages.html" class="nav-link"><i class="fas fa-comment-medical"></i> Messages</a>
+    
+    <div class="sidebar-footer">
+      <div class="user-info">
+        <div class="user-avatar" id="sidebar-avatar">A</div>
+        <div>
+          <div class="user-name" id="sidebar-username">Admin</div>
+          <div class="user-role" id="sidebar-role">Lead Pharmacist</div>
+        </div>
+        <button onclick="logout()" title="Logout" style="margin-left:auto;background:none;border:none;color:var(--primary);cursor:pointer;font-size:1.1rem;transition:transform 0.2s;"><i class="fas fa-arrow-right-from-bracket"></i></button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main-content">
+    <div class="topbar">
+      <div>
+        <div class="page-title" id="page-greeting">Welcome back, Admin</div>
+        <div class="page-subtitle" id="topbar-date"></div>
+      </div>
+      <div class="topbar-actions">
+        <div class="notification-bell" title="Notifications">
+          <i class="fas fa-bell"></i>
+          <div class="notification-indicator"></div>
+        </div>
+        <button class="theme-toggle-btn" onclick="toggleTheme()" title="Toggle Theme">
+          <i class="fas"></i>
+        </button>
+        <div class="topbar-user">
+          <div class="user-avatar" id="topbar-avatar" style="width: 40px; height: 40px; font-size: 0.9rem;">A</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="content-area">
+      <!-- Stat Cards -->
+      <div class="grid-4 mb-3" id="stat-cards">
+        <div class="stat-card">
+          <div class="stat-icon green"><i class="fas fa-prescription-bottle-medical"></i></div>
+          <div><div class="stat-value" id="stat-drugs">--</div><div class="stat-label">Stock Units</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon blue"><i class="fas fa-indian-rupee-sign"></i></div>
+          <div><div class="stat-value" id="stat-sales">₹--</div><div class="stat-label">Daily Revenue</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon red"><i class="fas fa-clock"></i></div>
+          <div><div class="stat-value" id="stat-expiry">--</div><div class="stat-label">Critical Expiry</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon orange"><i class="fas fa-truck-medical"></i></div>
+          <div><div class="stat-value" id="stat-purchases">--</div><div class="stat-label">Supply Orders</div></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- Recent Sales -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Real-time Dispensing</span>
+            <a href="sales.html" class="btn btn-secondary btn-sm">Terminal</a>
+          </div>
+          <div class="table-wrapper">
+            <table>
+              <thead><tr><th>Medication</th><th>Qty</th><th>Transaction</th></tr></thead>
+              <tbody id="recent-sales-tbody"><tr><td colspan="3" class="text-muted" style="text-align:center;padding:40px">Analyzing transactions...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Expiry Alerts -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Quality Assurance Alerts</span>
+            <a href="expiry.html" class="btn btn-secondary btn-sm">Audit Log</a>
+          </div>
+          <div id="expiry-alerts-list">
+            <div class="loading"><i class="fas fa-spinner"></i>Gathering data...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="card mt-3">
+        <div class="card-header"><span class="card-title">Core Operations</span></div>
+        <div style="display:flex;gap:16px;flex-wrap:wrap">
+          <a href="inventory.html" class="btn btn-primary"><i class="fas fa-plus"></i> Intake Medication</a>
+          <a href="sales.html"     class="btn btn-info"><i class="fas fa-cash-register"></i> Open Terminal</a>
+          <a href="purchase.html"  class="btn btn-warning"><i class="fas fa-cart-flatbed"></i> Order Stock</a>
+          <a href="messages.html"  class="btn btn-secondary"><i class="fas fa-envelope"></i> Communications</a>
+          <button onclick="generateReport()" class="btn btn-secondary"><i class="fas fa-file-medical"></i> Analytics Export</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Report Modal -->
+<div class="modal-overlay" id="report-modal">
+  <div class="modal">
+    <h2 class="modal-title">📊 Daily Sales Report</h2>
+    <pre id="report-content" style="color:#55efc4;font-family:monospace;font-size:.85rem;white-space:pre-wrap;background:rgba(0,0,0,0.3);padding:16px;border-radius:8px;max-height:400px;overflow-y:auto"></pre>
+    <div class="modal-footer">
+      <button onclick="closeModal('report-modal')" class="btn" style="background:rgba(255,255,255,0.07)">Close</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/app.js"></script>
+<script>
+requireAuth();
+initSidebar();
+
+// Mirror sidebar user info to topbar
+setTimeout(() => {
+  const username = document.getElementById('sidebar-username').innerText;
+  const avatar = document.getElementById('sidebar-avatar').innerText;
+  document.getElementById('page-greeting').innerText = `Welcome back, ${username.split(' ')[0]}`;
+  document.getElementById('topbar-avatar').innerText = avatar;
+}, 100);
+
+document.getElementById('topbar-date').textContent = new Date().toLocaleDateString('en-IN', {weekday:'long',year:'numeric',month:'long',day:'numeric'});
+
+async function refreshStats() {
+  // Drug count
+  const drugs  = await apiFetch('/drugs');
+  document.getElementById('stat-drugs').textContent = drugs?.data?.length || 0;
+
+  // Today's revenue (only count today's sales)
+  const sales = await apiFetch('/sales');
+  const todayStr = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD in local time
+  const rev = (sales?.data || []).filter(s => {
+    const saleDate = s.date instanceof Date
+      ? s.date.toLocaleDateString('en-CA')
+      : String(s.date).split('T')[0];
+    return saleDate === todayStr;
+  }).reduce((a,s) => a + Number(s.amount || 0), 0);
+  document.getElementById('stat-sales').textContent = formatCurrency(rev);
+
+  // Recent sales table
+  const tbody = document.getElementById('recent-sales-tbody');
+  tbody.innerHTML = '';
+  const rows = (sales?.data || []).slice(0,6);
+  if (!rows.length) { tbody.innerHTML = '<tr><td colspan="3" class="text-muted" style="text-align:center;padding:16px">No sales today</td></tr>'; }
+  rows.forEach(s => {
+    tbody.innerHTML += `<tr><td>${s.name}</td><td>${s.quantity}</td><td>${formatCurrency(s.amount)}</td></tr>`;
+  });
+
+  // Expiry alerts
+  const exp = await apiFetch('/expiry');
+  document.getElementById('stat-expiry').textContent = exp?.data?.length || 0;
+
+  const expList = document.getElementById('expiry-alerts-list');
+  expList.innerHTML = '';
+  const expItems = (exp?.data || []).slice(0,5);
+  if (!expItems.length) { expList.innerHTML = '<div class="no-data"><i class="fas fa-check-circle" style="color:#00b894"></i><p>No near-expiry medicines</p></div>'; }
+  expItems.forEach(e => {
+    const d = e.days_remaining;
+    const cls = d <= 30 ? 'expiry-critical' : d <= 60 ? 'expiry-warning' : 'expiry-info';
+    expList.innerHTML += `<div class="message-item ${cls}" style="cursor:default">
+      <div class="message-meta"><strong>${e.product_name}</strong> &nbsp;·&nbsp; ${e.product_code}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px">
+        <span class="badge ${d<=30?'badge-danger':d<=60?'badge-warning':'badge-info'}">${d} days left</span>
+        <span class="text-muted" style="font-size:.8rem">Qty: ${e.quantity_remaining}</span>
+      </div>
+    </div>`;
+  });
+
+  // Purchases today
+  const purc = await apiFetch('/purchase');
+  const todayLocal = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD in local time
+  const todayPurch = (purc?.data || []).filter(p => {
+    const pd = p.purchase_date instanceof Date
+      ? p.purchase_date.toLocaleDateString('en-CA')
+      : String(p.purchase_date).split('T')[0];
+    return pd === todayLocal;
+  });
+  document.getElementById('stat-purchases').textContent = todayPurch.length;
+}
+
+async function generateReport() {
+  const date = new Date().toISOString().split('T')[0];
+  const data = await apiFetch(`/report/daily?date=${date}`);
+  document.getElementById('report-content').textContent = data?.report || 'No sales data for today.';
+  openModal('report-modal');
+}
+
+refreshStats();
+</script>
+</body>
+</html>
